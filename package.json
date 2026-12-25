@@ -1,0 +1,19 @@
+{
+  "name": "crease-clash",
+  "version": "1.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "checksums": "node scripts/checksums.js --write",
+    "verify": "node scripts/checksums.js --check"
+  },
+  "dependencies": {
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.1"
+  }
+}

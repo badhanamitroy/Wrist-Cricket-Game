@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 460" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#102438"/><stop offset=".6" stop-color="#246576"/><stop offset="1" stop-color="#122e38"/></linearGradient>
+ <linearGradient id="field" x2="0" y2="1"><stop stop-color="#40a481"/><stop offset="1" stop-color="#17574e"/></linearGradient>
+ <pattern id="seats" width="15" height="10" patternUnits="userSpaceOnUse"><rect width="15" height="10" fill="#203e50"/><rect x="2" y="3" width="9" height="3" rx="1" fill="#59818a"/></pattern>
+ <radialGradient id="glow"><stop stop-color="#fff4b5" stop-opacity=".8"/><stop offset="1" stop-color="#a0f1de" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1000" height="460" fill="url(#sky)"/>
+<path d="M0 227 Q500 110 1000 220 L1000 335 Q500 248 0 330Z" fill="url(#seats)" stroke="#86a7a8" stroke-width="4"/>
+<path d="M0 265 Q500 154 1000 254 M0 292 Q500 190 1000 282" fill="none" stroke="#142d3b" stroke-width="9"/>
+<ellipse cx="540" cy="416" rx="630" ry="131" fill="url(#field)" stroke="#76b9a0" stroke-width="3"/>
+<ellipse cx="540" cy="418" rx="460" ry="95" fill="none" stroke="#8ac8a7" stroke-width="2" opacity=".55"/>
+<path d="M511 325 L570 325 614 460 473 460Z" fill="#b9a87c" opacity=".9"/>
+<path d="M510 341 L574 341 M486 426 L603 426" stroke="#e7d7a0" stroke-width="3"/>
+<g fill="#122937" stroke="#52727a" stroke-width="3">
+ <path d="M110 238 L125 71 135 71 151 231Z"/><path d="M844 225 L861 54 873 54 887 237Z"/>
+</g>
+<g fill="url(#glow)"><circle cx="130" cy="69" r="115"/><circle cx="868" cy="51" r="120"/></g>
+<g fill="#fff1b2" stroke="#e5d99a" stroke-width="2">
+ <rect x="92" y="55" width="76" height="25" rx="4"/><rect x="827" y="37" width="80" height="25" rx="4"/>
+</g>
+<g stroke="#9d925f" stroke-width="2"><path d="M105 55v25m14-25v25m14-25v25m14-25v25m14-25v25M840 37v25m14-25v25m14-25v25m14-25v25m14-25v25"/></g>
+</svg>
