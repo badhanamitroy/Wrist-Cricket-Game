@@ -11,11 +11,17 @@ function sameSecret(a, b) {
   return typeof a === 'string' && a.length === b.length &&
     timingSafeEqual(Buffer.from(a), Buffer.from(b));
 }
+function playerName(value) {
+  if (typeof value !== 'string') throw Error('Enter your player name.');
+  const name = value.trim().replace(/[\u0000-\u001f\u007f]/g, '');
+  if (!name || [...name].length > 20) throw Error('Enter a name of 1–20 characters.');
+  return name;
+}
 
 export class RoomManager {
-  constructor(io, { pickMs = 8000, revealMs = 2000, graceMs = 45000 } = {}) {
+  constructor(io, { pickMs = 8000, revealMs = 2000, shakeMs = 650, graceMs = 45000 } = {}) {
     this.io = io; this.rooms = new Map();
-    this.timing = { pickMs, revealMs, graceMs };
+    this.timing = { pickMs, revealMs, shakeMs, graceMs };
     this.sweep = setInterval(() => {
       for (const room of this.rooms.values())
         if (Date.now() - room.touched > (room.state?.phase === 'RESULT' ? 300000 : 900000))
@@ -53,13 +59,13 @@ export class RoomManager {
     this.publish(room);
     return { code: room.code, token: seat.token };
   }
-  create(socket) {
+  create(socket, data) {
     if (socket.data.seat) throw Error('Leave your current room first.');
     if (this.rooms.size >= 500) throw Error('Server room limit reached.');
     let code;
     do { code = Array.from({length: 6}, () => alphabet[randomInt(alphabet.length)]).join(''); }
     while (this.rooms.has(code));
-    const room = { code, seats: [{ token: secret(), socket: null }], config: { overs: 1, wickets: 1 },
+    const room = { code, seats: [{ token: secret(), socket: null, name: playerName(data.name) }], config: { overs: 1, wickets: 1 },
       ready: [false, false], state: null, stage: 'LOBBY', timer: null, deadline: null,
       tossCall: null, tossPicks: {}, touched: Date.now() };
     this.rooms.set(code, room);
@@ -70,7 +76,9 @@ export class RoomManager {
     if (socket.data.seat) throw Error('Leave your current room first.');
     const room = this.lookup(data.code);
     if (!room || room.stage !== 'LOBBY' || room.seats.length >= 2) throw Error('Room unavailable or full.');
-    room.seats.push({ token: secret(), socket: null });
+    const name = playerName(data.name);
+    if (room.seats[0].name.toLocaleLowerCase() === name.toLocaleLowerCase()) throw Error('Choose a different player name.');
+    room.seats.push({ token: secret(), socket: null, name });
     return this.bind(socket, room, 1);
   }
   resume(socket, data) {
@@ -92,9 +100,10 @@ export class RoomManager {
       if (!seat.socket) continue;
       const state = room.state ? { ...room.state, pending: {} } : null;
       const view = { code: room.code, you: players[i], host: i === 0, stage: room.stage,
+        teams: room.seats.map(s => 'Team ' + s.name),
         config: room.config, connected: room.seats.map(s => !!s.socket), ready: room.ready,
         state, deadline: room.deadline, serverNow: Date.now(), tossCall: room.tossCall,
-        submitted: room.stage === 'TOSS_PICK' ? !!room.tossPicks[players[i]] :
+        submitted: ['TOSS_PICK','TOSS_LOCKED'].includes(room.stage) ? !!room.tossPicks[players[i]] :
           !!room.state?.pending[players[i]], reason: room.reason || null };
       this.io.to(seat.socket).emit('room:update', view);
     }
@@ -124,14 +133,14 @@ export class RoomManager {
       room.tossCall = data.call; room.stage = 'TOSS_PICK'; room.tossPicks = {};
       this.later(room, this.timing.pickMs, () => {
         for (const p of players) room.tossPicks[p] ||= number();
-        this.finishToss(room);
+        this.lockToss(room);
       });
     } else if (data.type === 'tossPick' && room.stage === 'TOSS_PICK') {
       if (Date.now() >= room.deadline) throw Error('Time expired.');
       this.validatePick(data.pick);
       if (room.tossPicks[player]) throw Error('Already picked.');
       room.tossPicks[player] = data.pick;
-      if (players.every(p => room.tossPicks[p])) this.finishToss(room);
+      if (players.every(p => room.tossPicks[p])) this.lockToss(room);
     } else if (data.type === 'order' && room.state?.phase === 'CHOOSE_BAT_BOWL') {
       room.state = R.chooseOrder(room.state, player, data.choice);
       room.stage = room.state.phase;
@@ -146,6 +155,11 @@ export class RoomManager {
     this.publish(room); return {};
   }
   validatePick(pick) { if (!Number.isInteger(pick) || pick < 1 || pick > 6) throw Error('Pick 1–6.'); }
+  lockToss(room) {
+    room.stage = 'TOSS_LOCKED';
+    this.later(room, this.timing.shakeMs, () => this.finishToss(room));
+    this.publish(room);
+  }
   finishToss(room) {
     this.clearTimer(room);
     room.state = R.tossFromFingers(room.state, room.tossCall, room.tossPicks.you, room.tossPicks.bot);
@@ -161,7 +175,13 @@ export class RoomManager {
   }
   reveal(room) {
     this.clearTimer(room);
-    room.state = R.revealBall(room.state); room.stage = 'REVEAL';
+    room.stage = 'LOCKED';
+    this.later(room, this.timing.shakeMs, () => {
+      room.state = R.revealBall(room.state); room.stage = 'REVEAL';
+      this.finishRevealLater(room); this.publish(room);
+    });
+  }
+  finishRevealLater(room) {
     this.later(room, this.timing.revealMs, () => {
       room.state = R.advanceReveal(room.state); room.stage = room.state.phase;
       if (room.stage === 'PICK') this.startPick(room);

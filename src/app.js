@@ -3,6 +3,14 @@ const app = document.querySelector('#app');
 const rand = () => Math.floor(Math.random() * 6) + 1;
 const read = () => { try { return JSON.parse(localStorage.getItem('crease-clash') || '{}'); } catch { return {}; } };
 let saved = { played: 0, wins: 0, coins: 2000, ...read() };
+const escapeName = value => String(value).replace(/[&<>"']/g, c => ({
+  '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+})[c]);
+let soloName = saved.playerName || 'Player';
+const teamYou = () => 'Team ' + escapeName(soloName);
+const teamBot = 'Team Bot';
+const nameField = () => '<p><label>Player name <input id="solo-name" maxlength="20" value="' +
+  escapeName(soloName) + '"></label></p>';
 const OVER_OPTIONS = [1, 2, 3, 5, 10, 20];
 let selectedOvers = OVER_OPTIONS.includes(saved.overs) ? saved.overs : 1;
 let selectedBatsmen = Number.isInteger(saved.batsmen) && saved.batsmen >= 1
@@ -52,7 +60,7 @@ function formatNote() {
   return selectedOvers * 6 + ' balls per innings · ' + selectedBatsmen + (selectedBatsmen === 1 ? ' wicket' : ' wickets') + ' · Picks 1–6';
 }
 function home() {
-  return '<section class="hero"><div class="hero-copy"><span class="eyebrow"><i></i> CRICKET ARCADE</span><h1>Own the<br><em>crease.</em></h1><p>Pick your number. Read your opponent. Win the over.</p>' + btn('▶ &nbsp; Play vs Bot', 'start') + ' ' + btn('Online Multiplayer', 'online', '', 'secondary') + '</div><div class="hero-badge">CC <small>STADIUM 01</small></div></section>' +
+  return '<section class="hero"><div class="hero-copy"><span class="eyebrow"><i></i> CRICKET ARCADE</span><h1>Own the<br><em>crease.</em></h1><p>Pick your number. Read your opponent. Win the over.</p>' + btn('▶ &nbsp; Play vs Bot', 'start') + ' ' + btn('Online Multiplayer', 'online', '', 'secondary') + '</div><div class="hero-badge">CC <small>STADIUM 01</small></div></section>' + nameField() +
   '<div class="section-head"><div><span class="eyebrow">MATCH FORMAT</span><h2>Choose overs</h2></div><span class="tag">● &nbsp; Ready to play</span></div>' +
   overSelector() + batsmanSelector() + '<p class="format-note">' + formatNote() + '</p>';
 }
@@ -60,7 +68,7 @@ function infoPage() {
   if (page === 'Stats') return '<section class="panel"><span class="eyebrow">LOCAL PROFILE</span><h1>Match stats</h1><div class="facts"><div><strong>' + saved.played + '</strong><span>Played</span></div><div><strong>' + saved.wins + '</strong><span>Wins</span></div><div><strong>' + (saved.played ? Math.round(saved.wins * 100 / saved.played) : 0) + '%</strong><span>Win rate</span></div></div></section>';
   if (page === 'Rules') return '<section class="panel"><span class="eyebrow">GAME GUIDE</span><h1>How to play</h1><ol><li>Call the toss. The winner chooses to bat or bowl.</li><li>Both players pick a number from 1 to 6 each ball.</li><li>Different numbers give the batter their chosen runs. Matching numbers mean a wicket.</li><li>Choose up to 2 batsmen for 1–3 overs, 3 for 5 overs, or 5 for 10–20 overs. Each dismissal uses one batsman.</li><li>Innings ends when overs or wickets run out. Chase the first score plus one to win.</li><li>Equal scores go to a six-ball super over.</li></ol>' + btn('Play vs Bot', 'start') + '</section>';
   if (page === 'Settings') return '<section class="panel"><span class="eyebrow">PREFERENCES</span><h1>Settings</h1><p>Matches and stats are saved on this device.</p><p>Game format: 6 balls · 1 wicket</p></section>';
-  return '<section class="panel"><span class="eyebrow">MATCH MODES</span><h1>Match lobby</h1><p>Choose overs and batsmen for your match.</p>' + overSelector() + batsmanSelector() + '<p class="format-note">' + formatNote() + '</p>' + btn('Play vs Bot', 'start') + ' ' + btn('Online Multiplayer', 'online', '', 'secondary') + '</section>';
+  return '<section class="panel"><span class="eyebrow">MATCH MODES</span><h1>Match lobby</h1><p>Choose overs and batsmen for your match.</p>' + nameField() + overSelector() + batsmanSelector() + '<p class="format-note">' + formatNote() + '</p>' + btn('Play vs Bot', 'start') + ' ' + btn('Online Multiplayer', 'online', '', 'secondary') + '</section>';
 }
 function scoreboard() {
   const inn = match.innings[match.current], s = R.scoreboard(match);
@@ -69,13 +77,13 @@ function scoreboard() {
   const overIndex = Math.min(Math.floor((cfg.balls - 1) / 6),
     Math.floor(Math.max(0, inn.balls - (match.phase === 'REVEAL' && inn.balls % 6 === 0 ? 1 : 0)) / 6));
   const overHistory = inn.history.slice(overIndex * 6, overIndex * 6 + 6);
-  return '<section class="scoreboard"><div class="score-main"><div><span class="eyebrow">' + (match.round ? 'SUPER OVER ' + match.round : 'INNINGS ' + (match.current % 2 + 1)) + ' · ' + (inn.batter === 'you' ? 'YOU BATTING' : 'BOT BATTING') + '</span><div class="score">' + inn.runs + '<i>/</i>' + inn.wickets + '</div></div><div class="metrics"><span>OVER <b>' + s.overs + '</b></span><span>CRR <b>' + s.crr.toFixed(2) + '</b></span>' + (s.target !== null ? '<span>RRR <b>' + (Number.isFinite(s.rrr) ? s.rrr.toFixed(2) : '—') + '</b></span>' : '') + '</div></div>' +
+  return '<section class="scoreboard"><div class="score-main"><div><span class="eyebrow">' + (match.round ? 'SUPER OVER ' + match.round : 'INNINGS ' + (match.current % 2 + 1)) + ' · ' + (inn.batter === 'you' ? teamYou() : teamBot) + ' BATTING</span><div class="score">' + inn.runs + '<i>/</i>' + inn.wickets + '</div></div><div class="metrics"><span>OVER <b>' + s.overs + '</b></span><span>CRR <b>' + s.crr.toFixed(2) + '</b></span>' + (s.target !== null ? '<span>RRR <b>' + (Number.isFinite(s.rrr) ? s.rrr.toFixed(2) : '—') + '</b></span>' : '') + '</div></div>' +
   (s.target !== null ? '<p class="chase">Target ' + s.target + ' · ' + s.needed + ' needed from ' + s.ballsLeft + ' balls</p>' : '') +
   '<p class="wickets-left">' + Math.max(0, cfg.wickets - inn.wickets) + ' of ' + cfg.wickets + ' wickets remaining</p>' +
   '<div class="balls">' + Array.from({ length: Math.min(6, cfg.balls - overIndex * 6) }, (_, i) => '<span class="' + (overHistory[i] === 'W' ? 'wicket' : overHistory[i] ? 'filled' : '') + '">' + (overHistory[i] ?? '·') + '</span>').join('') + '</div></section>';
 }
 function tossStage(picks = null, animate = false) {
-  return '<div class="arena toss-stage"><div class="arena-top"><span class="eyebrow">YOU</span><span class="timer">FINGER TOSS</span><span class="eyebrow">BOT</span></div>' +
+  return '<div class="arena toss-stage"><div class="arena-top"><span class="eyebrow">' + teamYou() + '</span><span class="timer">FINGER TOSS</span><span class="eyebrow">' + teamBot + '</span></div>' +
     '<div class="hands-stage ' + (animate ? 'shake' : '') + '">' +
     hand(picks ? picks.you : 'w', 'left-hand') + '<b>+</b>' +
     hand(picks ? picks.bot : 'w', 'right-hand') + '</div>' +
@@ -91,11 +99,11 @@ function matchView() {
   }
   if (p === 'CHOOSE_BAT_BOWL') {
     const won = match.toss.winner === 'you';
-    content = (match.toss.total !== undefined ? tossStage(match.toss) : '') + '<div class="center"><span class="eyebrow">TOSS · ' + match.toss.face.toUpperCase() + '</span><h1>' + (won ? 'You won the toss' : 'Bot won the toss') + '</h1><p>' + (won ? 'Choose your opening role.' : 'The bot will choose its opening role.') + '</p><div class="actions">' + (won ? btn('Bat first', 'order', 'bat') + btn('Bowl first', 'order', 'bowl', 'secondary') : btn('Continue', 'botorder')) + '</div></div>';
+    content = (match.toss.total !== undefined ? tossStage(match.toss) : '') + '<div class="center"><span class="eyebrow">TOSS · ' + match.toss.face.toUpperCase() + '</span><h1>' + ((won ? teamYou() : teamBot) + ' won the toss') + '</h1><p>' + (won ? 'Choose your opening role.' : 'The bot will choose its opening role.') + '</p><div class="actions">' + (won ? btn('Bat first', 'order', 'bat') + btn('Bowl first', 'order', 'bowl', 'secondary') : btn('Continue', 'botorder')) + '</div></div>';
   }
   if (p === 'INNINGS_INTRO' || p === 'INNINGS_BREAK') {
     const inn = match.innings[match.current];
-    content = scoreboard() + '<div class="center"><span class="eyebrow">' + (p === 'INNINGS_BREAK' ? 'INNINGS BREAK' : 'MATCH INTRO') + '</span><h1>' + (inn.batter === 'you' ? 'You bat' : 'You bowl') + '</h1><p>' + (match.target ? 'Target: ' + match.target + ' runs.' : 'Your opponent is ready at the crease.') + '</p>' + btn('Start innings', 'begin') + '</div>';
+    content = scoreboard() + '<div class="center"><span class="eyebrow">' + (p === 'INNINGS_BREAK' ? 'INNINGS BREAK' : 'MATCH INTRO') + '</span><h1>' + ((inn.batter === 'you' ? teamYou() : teamBot) + ' bats') + '</h1><p>' + (match.target ? 'Target: ' + match.target + ' runs.' : 'Your opponent is ready at the crease.') + '</p>' + btn('Start innings', 'begin') + '</div>';
   }
   if (p === 'PICK' || p === 'REVEAL') {
     const inn = match.innings[match.current];
@@ -103,7 +111,7 @@ function matchView() {
     const picks = shown ? R.revealPicks(match) : null;
     const pickingShake = shaking && Object.hasOwn(match.pending, 'you');
     const result = shown ? (match.lastBall.saved ? 'WICKET SAVED!' : match.lastBall.out ? 'WICKET!' : match.lastBall.runs === 6 ? 'SIX!' : '+' + match.lastBall.runs + ' RUN' + (match.lastBall.runs === 1 ? '' : 'S')) : '';
-    content = scoreboard() + '<div class="arena"><div class="arena-top"><span class="eyebrow">YOU · ' + (inn.batter === 'you' ? 'BAT' : 'BOWL') + '</span><span class="timer" id="timer">' + (p === 'PICK' && !shaking ? '8s' : 'VS') + '</span><span class="eyebrow">BOT · ' + (inn.bowler === 'bot' ? 'BOWL' : 'BAT') + '</span></div><div class="hands-stage ' + (pickingShake ? 'shake' : '') + '">' + hand(shown ? picks.you : 'w', 'left-hand') + '<b>VS</b>' + hand(shown ? picks.bot : 'w', 'right-hand') + '</div><div class="callout ' + (shown && match.lastBall.out ? 'out' : '') + '">' + (shown ? result : pickingShake ? 'Shaking…' : shaking ? 'Next ball…' : 'Choose your number') + '</div></div>' +
+    content = scoreboard() + '<div class="arena"><div class="arena-top"><span class="eyebrow">' + teamYou() + ' · ' + (inn.batter === 'you' ? 'BAT' : 'BOWL') + '</span><span class="timer" id="timer">' + (p === 'PICK' && !shaking ? '8s' : 'VS') + '</span><span class="eyebrow">' + teamBot + ' · ' + (inn.bowler === 'bot' ? 'BOWL' : 'BAT') + '</span></div><div class="hands-stage ' + (pickingShake ? 'shake' : '') + '">' + hand(shown ? picks.you : 'w', 'left-hand') + '<b>VS</b>' + hand(shown ? picks.bot : 'w', 'right-hand') + '</div><div class="callout ' + (shown && match.lastBall.out ? 'out' : '') + '">' + (shown ? result : pickingShake ? 'Shaking…' : shaking ? 'Next ball…' : 'Choose your number') + '</div></div>' +
     '<div class="pick-grid">' + Array.from({ length: 6 }, (_, i) => '<button class="' + (pickingShake && match.pending.you === i + 1 ? 'selected' : '') + '" data-action="pick" data-value="' + (i + 1) + '" ' + (p !== 'PICK' || shaking ? 'disabled' : '') + '>' + hand(i + 1) + '<b>' + (i + 1) + '</b></button>').join('') + '</div>';
   }
   if (wicketOffer && p === 'REVEAL') content += '<div class="actions">' +
@@ -116,7 +124,7 @@ function matchView() {
       if (platformRecord) globalThis.ClassroomPlatform.end(platformRecord, runs, match.winner);
       platformRecord = null;
     }
-    content = '<div class="center result"><div class="trophy">♛</div><span class="eyebrow">MATCH ENDED</span><h1>' + (match.winner === 'you' ? 'You win!' : match.winner === 'tie' ? 'Match tied' : 'Bot wins') + '</h1><p>' + (match.round ? 'Decided in super over ' + match.round : 'Full time at the crease') + '</p><div class="actions">' + btn('Rematch', 'start') + btn('Home', 'home', '', 'secondary') + '</div></div>';
+    content = '<div class="center result"><div class="trophy">♛</div><span class="eyebrow">MATCH ENDED</span><h1>' + (match.winner === 'tie' ? 'Match tied' : (match.winner === 'you' ? teamYou() : teamBot) + ' wins!') + '</h1><p>' + (match.round ? 'Decided in super over ' + match.round : 'Full time at the crease') + '</p><div class="actions">' + btn('Rematch', 'start') + btn('Home', 'home', '', 'secondary') + '</div></div>';
   }
   return '<div class="match-bar"><span class="tag">● &nbsp; VS BOT</span>' + btn('Exit match', 'exit', '', 'quiet') + '</div>' + content;
 }
@@ -150,10 +158,19 @@ function finishBall() {
   if (match.phase === 'PICK') { shaking = true; render(); later(startClock, 1000); }
 }
 function start() { clear(); wicketOffer = false; rewardBusy = false;
+  const input = document.querySelector('#solo-name');
+  if (typeof input?.value === 'string') {
+    soloName = input.value.trim().slice(0, 20) || 'Player'; saved.playerName = soloName; save();
+  }
   platformRecord = globalThis.ClassroomPlatform?.start() || null; match = R.createMatch({ balls: selectedOvers * 6, wickets: selectedBatsmen }); shaking = false; recorded = false; tossCall = null; tossBot = null; tossAnimating = false; render(); }
 function homeNow() { clear(); wicketOffer = false; if (platformRecord) globalThis.ClassroomPlatform?.end(platformRecord, 0, 'abandoned'); platformRecord = null; match = null; shaking = false; tossAnimating = false; page = 'Home'; render(); }
 app.addEventListener('click', e => {
   const b = e.target.closest('button[data-action]'); if (!b || b.disabled) return;
+  const nameInput = document.querySelector('#solo-name');
+  if (typeof nameInput?.value === 'string') {
+    soloName = nameInput.value.trim().slice(0, 20) || 'Player';
+    saved.playerName = soloName; save();
+  }
   const a = b.dataset.action, v = b.dataset.value;
   if (a === 'nav') { page = v; render(); }
   else if (a === 'overs' && !match && OVER_OPTIONS.includes(Number(v))) {

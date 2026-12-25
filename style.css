@@ -44,3 +44,14 @@
 .batsman-options button.chosen{color:var(--gold);background:#3b3429;box-shadow:inset 0 0 0 1px var(--gold)}
 .batsman-picker .format-note{margin:10px 0 0}
 .wickets-left{margin:5px 0;color:var(--muted)}
+
+input,select{font:inherit;color:var(--ink);background:#203247;border:1px solid #496071;border-radius:9px;padding:8px 12px}
+.online-teams{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:left}
+.online-teams>div{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.online-teams>div:last-child{text-align:right}
+.online-teams strong{color:var(--mint);font-size:clamp(15px,3vw,22px)}
+.online-teams b{color:var(--gold);font-size:clamp(14px,2.5vw,20px)}
+.online-arena{margin:12px 0}
+.online-arena .hands-stage>div{width:35%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.online-arena .hands-stage .hand{width:100%;height:75%;object-fit:contain}
+.finger-count{font-size:12px;color:var(--muted);font-weight:700}
